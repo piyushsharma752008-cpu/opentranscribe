@@ -1,0 +1,8 @@
+node_modules
+dist
+package-lock.json
+public/opentranscribe-extension.zip
+.DS_Store
+*.local
+.env
+.env.*

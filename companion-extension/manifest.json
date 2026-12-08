@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "OpenTranscribe Companion",
+  "version": "1.1.0",
+  "description": "Zero-cost editorial transcription companion for YouTube captions, Google Meet speaker sync, and OpenTranscribe Web Dashboard.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs",
+    "sidePanel"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OpenTranscribe Companion"
+  }
+}

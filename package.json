@@ -1,0 +1,31 @@
+{
+  "name": "open-transcribe",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "100% client-side, zero-server-cost transcription web app for Google Meet, YouTube, microphone, and media files using in-browser WebGPU/WASM Whisper.",
+  "scripts": {
+    "predev": "node scripts/build-extension-zip.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/build-extension-zip.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "dependencies": {
+    "idb": "7.1.1",
+    "lucide-react": "0.546.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "4.7.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vite": "6.4.3"
+  }
+}
