@@ -4,7 +4,7 @@
  * and delivers structured payloads to the hosted OpenTranscribe Web Dashboard.
  */
 window.OpenTranscribeExt = (() => {
-  const DEFAULT_APP_URL = 'https://piyushsharma752008-cpu.github.io/opentranscribe/';
+  const DEFAULT_APP_URL = 'https://opentranscribe.pages.dev';
 
   function formatMs(ms) {
     const safe = Math.max(0, Math.floor(ms / 1000));
