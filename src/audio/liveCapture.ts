@@ -89,6 +89,26 @@ export class LiveAudioCapture {
     this.paused = paused;
   }
 
+  /** Maps browser getDisplayMedia failures to actionable capture instructions. */
+  private normalizeDisplayMediaError(err: unknown): Error {
+    const name = err instanceof Error ? err.name : '';
+    const message = err instanceof Error ? err.message : String(err);
+
+    if (name === 'NotSupportedError' || /not supported/i.test(message)) {
+      return new Error(
+        'Live tab-audio capture (getDisplayMedia) is not supported in this embedded webview or mobile browser. Open this app in desktop Chrome, Edge, or Brave to capture YouTube or Google Meet tab audio live, use Mic Only, or upload audio in Media File.',
+      );
+    }
+
+    if (name === 'NotAllowedError' || name === 'AbortError') {
+      return new Error(
+        'Tab share prompt was cancelled or permission was denied. Click Start again, pick your Chrome Tab, and enable "Also share tab audio".',
+      );
+    }
+
+    return err instanceof Error ? err : new Error(message);
+  }
+
   async start(options: LiveCaptureOptions): Promise<{
     hasTab: boolean;
     hasMic: boolean;
@@ -114,14 +134,18 @@ export class LiveAudioCapture {
           );
         }
 
-        tabStream = await navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false,
-          } as MediaTrackConstraints,
-        });
+        try {
+          tabStream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            } as MediaTrackConstraints,
+          });
+        } catch (displayErr) {
+          throw this.normalizeDisplayMediaError(displayErr);
+        }
 
         // Disable video frames immediately to save CPU while keeping the audio session active
         for (const videoTrack of tabStream.getVideoTracks()) {

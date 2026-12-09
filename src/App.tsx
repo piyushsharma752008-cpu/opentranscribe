@@ -620,7 +620,7 @@ export function App() {
   };
 
   const dashboardWorkspace = (
-    <div className="flex h-full w-full overflow-hidden bg-[#faf6ef]/65 text-[#1c1917]">
+    <div className="flex min-h-0 h-full flex-1 w-full overflow-hidden bg-[#faf6ef]/65 text-[#1c1917]">
       <Sidebar
         sessions={sessions}
         activeSessionId={activeSession.id}
@@ -756,7 +756,13 @@ export function App() {
   );
 
   return (
-    <div className="editorial-grid min-h-screen text-[#1c1917]">
+    <div
+      className={
+        activeView === 'home'
+          ? 'editorial-grid flex min-h-screen flex-col text-[#1c1917]'
+          : 'editorial-grid flex h-screen min-h-[640px] flex-col overflow-hidden text-[#1c1917]'
+      }
+    >
       <EditorialHeader
         activeView={activeView}
         onSwitchView={handleSwitchView}
@@ -770,7 +776,7 @@ export function App() {
           dashboardEmbed={dashboardWorkspace}
         />
       ) : (
-        <div className="h-[calc(100vh-57px)] w-full overflow-hidden">
+        <div className="flex min-h-[580px] flex-1 w-full overflow-hidden">
           {dashboardWorkspace}
         </div>
       )}

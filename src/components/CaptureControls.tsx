@@ -106,7 +106,7 @@ export function CaptureControls({
     <div className="border-b border-[#1c1917]/30 bg-[#faf6ef]/85 px-5 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Editorial Mode Pill Selector */}
-        <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#1c1917] bg-[#f2f2f2]/80 p-1">
+        <div className="surface-input flex flex-wrap items-center gap-1 rounded-full border border-[#1c1917] p-1">
           {MODES.map((m) => {
             const active = effectiveMode === m.id;
             return (
@@ -115,7 +115,7 @@ export function CaptureControls({
                 type="button"
                 disabled={isRecording || isProcessingFile}
                 onClick={() => onModeChange(m.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-editorial text-xs font-bold transition disabled:opacity-50 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-editorial text-xs font-bold transition-colors duration-75 disabled:opacity-50 ${
                   active
                     ? 'bg-[#c2410c] text-[#faf6ef]'
                     : 'text-[#1c1917] hover:bg-[#1c1917]/10'
