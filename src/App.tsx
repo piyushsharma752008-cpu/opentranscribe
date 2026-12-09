@@ -16,7 +16,14 @@ import {
 import { Sidebar } from './components/Sidebar';
 import { TranscriptView } from './components/TranscriptView';
 import { sliceAudioChunks } from './lib/audioUtils';
-import { parseExtensionPayload } from './lib/extensionBridge';
+import {
+  broadcastDashboardState,
+  notifyDashboardReady,
+  parseExtensionCommandResult,
+  parseExtensionPayload,
+  parseExtensionStatus,
+  sendExtensionCommand,
+} from './lib/extensionBridge';
 import { DEFAULT_SETTINGS } from './lib/models';
 import {
   deleteSession,
@@ -29,6 +36,7 @@ import { cleanTranscriptText } from './lib/textFilters';
 import type {
   AppSettings,
   AudioLevels,
+  ExtensionStatus,
   InterimTranscript,
   ModelLoadProgress,
   SourceMode,
@@ -72,13 +80,29 @@ function getInitialView(): ActivePageView {
   return params.get('view') === 'dashboard' ? 'dashboard' : 'home';
 }
 
+function getInitialMode(): SourceMode | null {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('mode');
+  if (raw === 'gmeet' || raw === 'youtube' || raw === 'file' || raw === 'mic') {
+    return raw;
+  }
+  return null;
+}
+
 export function App() {
   const [activeView, setActiveView] = useState<ActivePageView>(getInitialView);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [sessions, setSessions] = useState<TranscriptSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
-  const [mode, setMode] = useState<SourceMode>('gmeet');
+  const [mode, setMode] = useState<SourceMode>(() => getInitialMode() ?? 'gmeet');
   const [sidebarSearch, setSidebarSearch] = useState('');
+  const [extensionStatus, setExtensionStatus] = useState<ExtensionStatus>({
+    connected: false,
+    hasYouTubeTab: false,
+    hasMeetTab: false,
+    meetAutoSync: false,
+  });
+  const [isSyncingExtension, setIsSyncingExtension] = useState(false);
 
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -135,9 +159,10 @@ export function App() {
       if (loadedSessions.length > 0) {
         setSessions(loadedSessions);
         setActiveSessionId(loadedSessions[0].id);
-        setMode(loadedSessions[0].source);
+        setMode(getInitialMode() ?? loadedSessions[0].source);
       } else {
-        const fresh = createEmptySession('gmeet', loadedSettings);
+        const startMode = getInitialMode() ?? 'gmeet';
+        const fresh = createEmptySession(startMode, loadedSettings);
         setSessions([fresh]);
         setActiveSessionId(fresh.id);
         await saveSession(fresh);
@@ -169,9 +194,46 @@ export function App() {
     [],
   );
 
-  // Listen for companion Chrome extension imports (YouTube captions & Meet active speaker)
+  // Two-way Chrome extension bridge (handshake, commands, imports, and mode switching)
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || !event.data || typeof event.data !== 'object') {
+        return;
+      }
+
+      const status = parseExtensionStatus(event.data);
+      if (status) {
+        setExtensionStatus(status);
+        return;
+      }
+
+      const cmdResult = parseExtensionCommandResult(event.data);
+      if (cmdResult) {
+        setIsSyncingExtension(false);
+        if (!cmdResult.ok && cmdResult.error) {
+          setErrorBanner(cmdResult.error);
+        } else if (typeof cmdResult.observing === 'boolean') {
+          setExtensionStatus((prev) => ({
+            ...prev,
+            meetAutoSync: Boolean(cmdResult.observing),
+          }));
+        }
+        return;
+      }
+
+      const raw = event.data as Record<string, unknown>;
+      if (
+        raw.type === 'OPENTRANSCRIBE_SWITCH_MODE' &&
+        (raw.mode === 'gmeet' ||
+          raw.mode === 'youtube' ||
+          raw.mode === 'file' ||
+          raw.mode === 'mic')
+      ) {
+        setMode(raw.mode);
+        setActiveView('dashboard');
+        return;
+      }
+
       const payload = parseExtensionPayload(event.data);
       if (!payload) return;
 
@@ -215,13 +277,44 @@ export function App() {
     };
 
     window.addEventListener('message', onMessage);
+    notifyDashboardReady();
     return () => window.removeEventListener('message', onMessage);
   }, []);
+
+  useEffect(() => {
+    if (!isSyncingExtension) return;
+    const id = window.setTimeout(() => {
+      setIsSyncingExtension(false);
+    }, 12_000);
+    return () => window.clearTimeout(id);
+  }, [isSyncingExtension]);
 
   const activeSession =
     sessions.find((s) => s.id === activeSessionId) ??
     sessions[0] ??
     createEmptySession(mode, settings);
+
+  // Mirror active session & live recording status to the Extension Side Panel
+  useEffect(() => {
+    if (!extensionStatus.connected) return;
+    broadcastDashboardState({
+      title: activeSession.title,
+      isRecording,
+      isPaused,
+      elapsedMs,
+      activeMeetSpeaker,
+      segments: activeSession.segments,
+    });
+  }, [
+    extensionStatus.connected,
+    activeSession.id,
+    activeSession.title,
+    activeSession.segments,
+    isRecording,
+    isPaused,
+    elapsedMs,
+    activeMeetSpeaker,
+  ]);
 
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -574,6 +667,8 @@ export function App() {
           settings={settings}
           modelProgress={modelProgress}
           activeMeetSpeaker={activeMeetSpeaker}
+          extensionStatus={extensionStatus}
+          isSyncingExtension={isSyncingExtension}
           onUpdateSettings={handleUpdateSettings}
           onStartLive={() => void handleStartLive()}
           onTogglePause={() => {
@@ -588,6 +683,22 @@ export function App() {
             void ensureModelLoaded().catch((err) => {
               setErrorBanner(err instanceof Error ? err.message : String(err));
             });
+          }}
+          onImportYouTubeFromExtension={() => {
+            setErrorBanner(null);
+            setIsSyncingExtension(true);
+            sendExtensionCommand('grab-youtube');
+          }}
+          onToggleMeetSync={() => {
+            setErrorBanner(null);
+            setIsSyncingExtension(true);
+            sendExtensionCommand('sync-meet-speaker', {
+              enabled: !extensionStatus.meetAutoSync,
+            });
+          }}
+          onRefreshExtension={() => {
+            notifyDashboardReady();
+            sendExtensionCommand('refresh-status');
           }}
         />
 
@@ -650,6 +761,7 @@ export function App() {
         activeView={activeView}
         onSwitchView={handleSwitchView}
         sessionCount={sessions.length}
+        extensionConnected={extensionStatus.connected}
       />
 
       {activeView === 'home' ? (

@@ -9,7 +9,7 @@
         --bg: #faf6ef;
         --ink: #1c1917;
         --muted: #57534e;
-        --green: #c2410c;
+        --accent: #c2410c;
         --card: rgba(242, 234, 222, 0.85);
         --input: rgba(255, 253, 249, 0.92);
       }
@@ -21,12 +21,12 @@
         flex-direction: column;
         background-color: var(--bg);
         background-image:
-          linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+          linear-gradient(to right, rgba(28, 25, 23, 0.06) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(28, 25, 23, 0.06) 1px, transparent 1px);
         background-size: 96px 96px;
         color: var(--ink);
         font-family: Georgia, "Times New Roman", serif;
-        padding: 16px;
+        padding: 14px;
       }
       header {
         display: flex;
@@ -36,24 +36,29 @@
         padding-bottom: 10px;
       }
       .title {
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 700;
-        color: var(--green);
       }
+      .title span { color: var(--accent); }
       .pill {
-        font-size: 11px;
-        font-style: italic;
-        border: 1px solid var(--green);
-        color: var(--green);
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        border: 1px solid var(--accent);
+        color: var(--accent);
         border-radius: 999px;
-        padding: 2px 10px;
+        padding: 3px 10px;
+      }
+      .pill.connected {
+        background: var(--accent);
+        color: #fffdf9;
       }
       .section {
-        margin-top: 12px;
+        margin-top: 10px;
         background: var(--card);
         border: 0.5px solid var(--ink);
         border-radius: 6px;
-        padding: 12px;
+        padding: 11px;
       }
       label {
         display: block;
@@ -62,41 +67,41 @@
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--muted);
-        margin-bottom: 5px;
+        margin-bottom: 4px;
       }
       input {
         width: 100%;
         background: var(--input);
         border: 1px solid var(--ink);
         border-radius: 999px;
-        padding: 7px 12px;
+        padding: 6px 12px;
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-        font-size: 12px;
+        font-size: 11px;
         color: var(--ink);
         outline: none;
       }
       .btn-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-top: 10px;
+        gap: 7px;
+        margin-top: 8px;
       }
       button {
         border-radius: 999px;
-        padding: 8px 12px;
+        padding: 8px 10px;
         font-family: Georgia, "Times New Roman", serif;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
         cursor: pointer;
       }
-      .btn-green {
-        background: var(--green);
-        color: #f5f5f5;
-        border: 1px solid var(--green);
+      .btn-accent {
+        background: var(--accent);
+        color: #fffdf9;
+        border: 1px solid var(--accent);
       }
       .btn-ink {
         background: var(--ink);
-        color: #f5f5f5;
+        color: #fffdf9;
         border: 1px solid var(--ink);
       }
       .btn-outline {
@@ -104,25 +109,42 @@
         color: var(--ink);
         border: 1px solid var(--ink);
       }
-      #status {
+      .tabs-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
         margin-top: 10px;
+      }
+      .tab-btn {
+        border: 1px solid var(--ink);
+        background: transparent;
+        color: var(--ink);
+        padding: 6px 10px;
+      }
+      .tab-btn.active {
+        background: var(--ink);
+        color: #fffdf9;
+      }
+      #status {
+        margin-top: 8px;
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
         font-size: 11px;
-        color: var(--green);
+        color: var(--accent);
+        line-height: 1.4;
       }
       #status.err { color: #b91c1c; }
       .transcript-box {
-        margin-top: 12px;
+        margin-top: 10px;
         flex: 1;
         min-height: 240px;
         overflow-y: auto;
-        background: rgba(255, 255, 255, 0.55);
+        background: rgba(255, 253, 249, 0.85);
         border: 0.5px solid var(--ink);
         border-radius: 6px;
         padding: 12px;
       }
       .line {
-        border-bottom: 0.5px solid rgba(0, 0, 0, 0.14);
+        border-bottom: 0.5px solid rgba(28, 25, 23, 0.14);
         padding: 7px 0;
         font-size: 13px;
         line-height: 1.45;
@@ -132,15 +154,15 @@
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
         font-size: 10px;
         font-weight: 700;
-        color: var(--green);
+        color: var(--accent);
         margin-bottom: 2px;
       }
     </style>
   </head>
   <body>
     <header>
-      <span class="title">WORDS IN CHECK</span>
-      <span class="pill">Side Panel · $0</span>
+      <span class="title"><span>Open</span>Transcribe</span>
+      <span id="connPill" class="pill">Side Panel</span>
     </header>
 
     <div class="section">
@@ -151,22 +173,27 @@
         placeholder="https://opentranscribe.pages.dev"
       />
       <div class="btn-row">
-        <button id="grabYtBtn" class="btn-green">Preview YouTube CC</button>
+        <button id="grabYtBtn" class="btn-accent">Grab YouTube CC</button>
         <button id="sendDashBtn" class="btn-ink">Send to Dashboard</button>
       </div>
       <div class="btn-row">
-        <button id="meetSyncBtn" class="btn-outline">Sync Meet Speaker</button>
-        <button id="copyMdBtn" class="btn-outline">Copy Markdown</button>
+        <button id="meetSyncBtn" class="btn-outline">Auto-Sync Meet</button>
+        <button id="openDashBtn" class="btn-outline">Open Dashboard</button>
       </div>
-      <div id="status">Ready on YouTube or Google Meet.</div>
+      <div id="status">Ready to sync with Dashboard.</div>
     </div>
 
-    <div id="transcriptBox" class="transcript-box">
-      <p style="font-size: 12px; color: #444; margin: 0;">
-        Click <strong>Preview YouTube CC</strong> on any YouTube video to view
-        captions right inside this Side Panel, or click{' '}
-        <strong>Send to Dashboard</strong> to edit, analyze, and export.
-      </p>
+    <div class="tabs-bar">
+      <button id="viewLiveBtn" class="tab-btn active">Live Dashboard Feed</button>
+      <button id="viewYtBtn" class="tab-btn">YouTube Preview</button>
+    </div>
+
+    <div id="transcriptBox" class="transcript-box"></div>
+
+    <div style="margin-top: 8px;">
+      <button id="copyMdBtn" class="btn-outline" style="width: 100%;">
+        Copy Shown Transcript as Markdown
+      </button>
     </div>
 
     <script src="extension-core.js"></script>

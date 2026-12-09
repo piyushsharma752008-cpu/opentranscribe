@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OpenTranscribe Companion",
-  "version": "1.1.0",
-  "description": "Zero-cost editorial transcription companion for YouTube captions, Google Meet speaker sync, and OpenTranscribe Web Dashboard.",
+  "version": "1.2.0",
+  "description": "Integrated browser companion for OpenTranscribe: 1-click YouTube captions, live Google Meet speaker sync, and Side Panel mirroring with your Dashboard.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -10,9 +10,30 @@
     "tabs",
     "sidePanel"
   ],
+  "host_permissions": [
+    "https://opentranscribe.pages.dev/*",
+    "https://piyushsharma752008-cpu.github.io/*",
+    "http://localhost/*",
+    "https://www.youtube.com/*",
+    "https://meet.google.com/*"
+  ],
   "optional_host_permissions": [
     "https://*/*",
     "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://opentranscribe.pages.dev/*",
+        "https://piyushsharma752008-cpu.github.io/*",
+        "http://localhost/*"
+      ],
+      "js": ["dashboard-bridge.js"],
+      "run_at": "document_idle"
+    }
   ],
   "side_panel": {
     "default_path": "sidepanel.html"

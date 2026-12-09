@@ -9,18 +9,18 @@
         --bg: #faf6ef;
         --ink: #1c1917;
         --muted: #57534e;
-        --green: #c2410c;
+        --accent: #c2410c;
         --card: rgba(242, 234, 222, 0.85);
         --input: rgba(255, 253, 249, 0.92);
       }
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        width: 356px;
+        width: 360px;
         background-color: var(--bg);
         background-image:
-          linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+          linear-gradient(to right, rgba(28, 25, 23, 0.06) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(28, 25, 23, 0.06) 1px, transparent 1px);
         background-size: 72px 72px;
         color: var(--ink);
         font-family: Georgia, "Times New Roman", serif;
@@ -32,25 +32,33 @@
         justify-content: space-between;
         border-bottom: 0.5px solid var(--ink);
         padding-bottom: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
       .brand {
-        font-size: 16px;
+        font-size: 17px;
         font-weight: 700;
         letter-spacing: -0.01em;
       }
+      .brand span {
+        color: var(--accent);
+      }
       .tag {
-        font-size: 11px;
-        font-style: italic;
-        color: var(--green);
-        border: 1px solid var(--green);
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--accent);
+        border: 1px solid var(--accent);
         border-radius: 999px;
         padding: 2px 9px;
+      }
+      .tag.connected {
+        background: var(--accent);
+        color: #fffdf9;
       }
       .kicker {
         font-size: 12px;
         color: var(--muted);
-        margin: 0 0 12px;
+        margin: 0 0 10px;
         line-height: 1.4;
       }
       .field-label {
@@ -60,7 +68,7 @@
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--muted);
-        margin-bottom: 5px;
+        margin-bottom: 4px;
       }
       input {
         width: 100%;
@@ -68,10 +76,10 @@
         border: 1px solid var(--ink);
         color: var(--ink);
         border-radius: 999px;
-        padding: 8px 14px;
+        padding: 7px 13px;
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        margin-bottom: 12px;
+        font-size: 11px;
+        margin-bottom: 10px;
         outline: none;
       }
       .card {
@@ -81,23 +89,32 @@
         padding: 10px;
         margin-bottom: 10px;
       }
+      .context-line {
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       button {
         width: 100%;
         border-radius: 999px;
         padding: 9px 14px;
         font-family: Georgia, "Times New Roman", serif;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
-        margin-bottom: 8px;
+        margin-bottom: 7px;
         transition: opacity 0.15s ease;
       }
       button:last-child { margin-bottom: 0; }
-      button:hover { opacity: 0.88; }
-      .btn-green {
-        background: var(--green);
-        color: #f4f4f4;
-        border: 1px solid var(--green);
+      button:hover { opacity: 0.9; }
+      .btn-accent {
+        background: var(--accent);
+        color: #fffdf9;
+        border: 1px solid var(--accent);
       }
       .btn-outline {
         background: transparent;
@@ -106,13 +123,13 @@
       }
       .btn-ink {
         background: var(--ink);
-        color: #f4f4f4;
+        color: #fffdf9;
         border: 1px solid var(--ink);
       }
       #status {
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
         font-size: 11px;
-        color: var(--green);
+        color: var(--accent);
         min-height: 16px;
         line-height: 1.4;
       }
@@ -123,12 +140,12 @@
   </head>
   <body>
     <div class="top">
-      <span class="brand">OpenTranscribe.</span>
-      <span class="tag">$0 Local</span>
+      <span class="brand"><span>Open</span>Transcribe</span>
+      <span id="connBadge" class="tag">Checking...</span>
     </div>
     <p class="kicker">
-      Extract YouTube captions instantly or sync Google Meet speakers straight
-      to your hosted Web Dashboard.
+      Integrated browser companion for YouTube captions, live Google Meet speaker
+      sync, and your Web Dashboard.
     </p>
 
     <label class="field-label" for="appUrl">Dashboard Website URL</label>
@@ -139,20 +156,21 @@
     />
 
     <div class="card">
-      <button id="ytBtn" class="btn-green">
+      <div id="tabContext" class="context-line">Scanning open tabs...</div>
+      <button id="ytBtn" class="btn-accent">
         Grab YouTube Captions → Dashboard
       </button>
       <button id="meetBtn" class="btn-outline">
-        Sync Google Meet Speaker → Dashboard
+        Sync Google Meet Speakers → Dashboard
       </button>
     </div>
 
     <div class="card">
       <button id="sidePanelBtn" class="btn-ink">
-        Open Full Editorial Side Panel
+        Open Live Side Panel
       </button>
       <button id="openDashBtn" class="btn-outline">
-        Launch Web Dashboard
+        Open Web Dashboard
       </button>
     </div>
 

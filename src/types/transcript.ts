@@ -93,3 +93,21 @@ export interface ExtensionImportPayload {
     speaker?: string;
   }>;
 }
+
+export interface ExtensionStatus {
+  connected: boolean;
+  extVersion?: string;
+  hasYouTubeTab: boolean;
+  youtubeTitle?: string | null;
+  hasMeetTab: boolean;
+  meetTitle?: string | null;
+  meetAutoSync: boolean;
+}
+
+export interface ExtensionCommandResult {
+  requestId: string;
+  ok: boolean;
+  message?: string;
+  error?: string;
+  observing?: boolean;
+}

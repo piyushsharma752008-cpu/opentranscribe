@@ -14,7 +14,11 @@ import {
   exportToTxt,
   exportToVtt,
 } from './exporters';
-import { parseExtensionPayload } from './extensionBridge';
+import {
+  parseExtensionCommandResult,
+  parseExtensionPayload,
+  parseExtensionStatus,
+} from './extensionBridge';
 import { cleanTranscriptText, formatTimestamp } from './textFilters';
 import { shouldSuppressMicForEcho, VadSegmenter } from './vadSegmenter';
 import type { TranscriptSession } from '../types/transcript';
@@ -201,4 +205,29 @@ test('extensionBridge: validates extension payloads safely', () => {
   assert.ok(valid);
   assert.equal(valid.segments?.length, 1);
   assert.equal(valid.segments?.[0].text, 'Hello world');
+
+  const status = parseExtensionStatus({
+    type: 'OPENTRANSCRIBE_EXT_STATUS',
+    connected: true,
+    extVersion: '1.2.0',
+    hasYouTubeTab: true,
+    youtubeTitle: 'Test Video',
+    hasMeetTab: false,
+    meetAutoSync: true,
+  });
+  assert.ok(status);
+  assert.equal(status.connected, true);
+  assert.equal(status.extVersion, '1.2.0');
+  assert.equal(status.youtubeTitle, 'Test Video');
+  assert.equal(status.meetAutoSync, true);
+
+  const cmdRes = parseExtensionCommandResult({
+    type: 'OPENTRANSCRIBE_EXT_RESULT',
+    requestId: 'cmd-1',
+    ok: false,
+    error: 'Open a YouTube video tab first.',
+  });
+  assert.ok(cmdRes);
+  assert.equal(cmdRes.ok, false);
+  assert.equal(cmdRes.error, 'Open a YouTube video tab first.');
 });

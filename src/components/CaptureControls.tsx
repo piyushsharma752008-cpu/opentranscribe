@@ -7,6 +7,8 @@ import {
   Mic,
   Pause,
   Play,
+  Puzzle,
+  RefreshCw,
   ShieldCheck,
   Square,
   Upload,
@@ -22,6 +24,7 @@ import { formatTimestamp } from '../lib/textFilters';
 import type {
   AppSettings,
   AudioLevels,
+  ExtensionStatus,
   ModelLoadProgress,
   SourceMode,
   WhisperModelId,
@@ -39,12 +42,17 @@ interface CaptureControlsProps {
   settings: AppSettings;
   modelProgress: ModelLoadProgress;
   activeMeetSpeaker: string | null;
+  extensionStatus: ExtensionStatus;
+  isSyncingExtension: boolean;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onStartLive: () => void;
   onTogglePause: () => void;
   onStopLive: () => void;
   onSelectFile: (file: File) => void;
   onPreloadModel: () => void;
+  onImportYouTubeFromExtension: () => void;
+  onToggleMeetSync: () => void;
+  onRefreshExtension: () => void;
 }
 
 const MODES: Array<{
@@ -70,12 +78,17 @@ export function CaptureControls({
   settings,
   modelProgress,
   activeMeetSpeaker,
+  extensionStatus,
+  isSyncingExtension,
   onUpdateSettings,
   onStartLive,
   onTogglePause,
   onStopLive,
   onSelectFile,
   onPreloadModel,
+  onImportYouTubeFromExtension,
+  onToggleMeetSync,
+  onRefreshExtension,
 }: CaptureControlsProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -339,6 +352,47 @@ export function CaptureControls({
                 Active Speaker: {activeMeetSpeaker}
               </span>
             )}
+
+            {/* Integrated Extension Actions directly inside Dashboard */}
+            {effectiveMode === 'youtube' && extensionStatus.connected && (
+              <button
+                type="button"
+                disabled={isSyncingExtension}
+                onClick={onImportYouTubeFromExtension}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#1c1917] bg-[#fffdf9] px-3.5 py-1.5 font-editorial text-xs font-bold text-[#1c1917] transition hover:bg-[#1c1917] hover:text-[#faf6ef] disabled:opacity-50"
+              >
+                {isSyncingExtension ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Puzzle className="h-3.5 w-3.5 text-[#c2410c]" />
+                )}
+                <span>
+                  {extensionStatus.hasYouTubeTab
+                    ? 'Import Open YouTube Captions'
+                    : 'Grab YouTube Tab Captions'}
+                </span>
+              </button>
+            )}
+
+            {effectiveMode === 'gmeet' && extensionStatus.connected && (
+              <button
+                type="button"
+                disabled={isSyncingExtension}
+                onClick={onToggleMeetSync}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-editorial text-xs font-bold transition disabled:opacity-50 ${
+                  extensionStatus.meetAutoSync
+                    ? 'border-[#c2410c] bg-[#c2410c]/15 text-[#c2410c]'
+                    : 'border-[#1c1917] bg-[#fffdf9] text-[#1c1917] hover:bg-[#1c1917] hover:text-[#faf6ef]'
+                }`}
+              >
+                <Puzzle className="h-3.5 w-3.5" />
+                <span>
+                  {extensionStatus.meetAutoSync
+                    ? 'Meet Speaker Sync: On'
+                    : 'Sync Meet Speakers'}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Dual Live Audio Level Meters */}
@@ -378,30 +432,57 @@ export function CaptureControls({
         </div>
       )}
 
-      {/* Practical Browser Hint Banner */}
+      {/* Practical Browser Hint & Extension Link Status */}
       {!isRecording && effectiveMode !== 'file' && (
-        <div className="mt-2.5 flex items-start gap-2 font-micro text-[11px] text-[#57534e]">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c2410c]" />
-          {effectiveMode === 'gmeet' ? (
-            <span>
-              In Chrome/Edge, click <strong>Capture Google Meet</strong> → pick
-              the <strong>Chrome Tab</strong> running Meet → check{' '}
-              <strong>&quot;Also share tab audio&quot;</strong>. Your voice is
-              tagged <em>{settings.youLabel}</em> and meeting audio is tagged{' '}
-              <em>{settings.remoteLabel}</em>.
-            </span>
-          ) : effectiveMode === 'youtube' ? (
-            <span>
-              Pick your <strong>YouTube tab</strong> and check{' '}
-              <strong>&quot;Also share tab audio&quot;</strong> for live AI
-              transcription — or click <strong>Preview YouTube CC</strong> in the
-              free Chrome extension to pull captions in 1 click.
-            </span>
-          ) : (
-            <span>
-              Records directly from your microphone and runs Whisper locally in
-              your browser at $0.
-            </span>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-micro text-[11px] text-[#57534e]">
+          <div className="flex items-start gap-2">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c2410c]" />
+            {effectiveMode === 'gmeet' ? (
+              <span>
+                In Chrome/Edge, click <strong>Capture Google Meet</strong> → pick
+                the <strong>Chrome Tab</strong> running Meet → check{' '}
+                <strong>&quot;Also share tab audio&quot;</strong>. Your voice is
+                tagged <em>{settings.youLabel}</em> and meeting audio is tagged{' '}
+                <em>{settings.remoteLabel}</em>.
+              </span>
+            ) : effectiveMode === 'youtube' ? (
+              <span>
+                {extensionStatus.connected ? (
+                  <>
+                    Extension connected
+                    {extensionStatus.youtubeTitle
+                      ? ` (${extensionStatus.youtubeTitle})`
+                      : ''}
+                    ! Click <strong>Import Open YouTube Captions</strong> for
+                    instant text, or <strong>Capture YouTube Tab Audio</strong>{' '}
+                    for live Whisper AI.
+                  </>
+                ) : (
+                  <>
+                    Pick your <strong>YouTube tab</strong> and check{' '}
+                    <strong>&quot;Also share tab audio&quot;</strong> for live AI
+                    transcription — or install the Chrome extension for 1-click
+                    captions.
+                  </>
+                )}
+              </span>
+            ) : (
+              <span>
+                Records directly from your microphone and runs Whisper locally in
+                your browser at $0.
+              </span>
+            )}
+          </div>
+
+          {!extensionStatus.connected && (
+            <button
+              type="button"
+              onClick={onRefreshExtension}
+              className="inline-flex items-center gap-1 rounded-full border border-[#1c1917]/40 px-2.5 py-0.5 font-micro text-[10px] font-semibold text-[#1c1917] transition hover:border-[#c2410c] hover:text-[#c2410c]"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Check Extension Link
+            </button>
           )}
         </div>
       )}
